@@ -2,10 +2,10 @@
 FROM eclipse-temurin:21-jdk AS cruise_control
 ARG CC_VERSION
 
-# https://github.com/linkedin/cruise-control/releases
+# https://github.com/cruise-control-for-kafka/cruise-control/releases
 RUN set -eux \
     && apt-get update && apt-get install -y --no-install-recommends ca-certificates wget git \
-    && wget -O /opt/cc.tar.gz https://github.com/linkedin/cruise-control/archive/refs/tags/${CC_VERSION}.tar.gz \
+    && wget -O /opt/cc.tar.gz https://github.com/cruise-control-for-kafka/cruise-control/archive/refs/tags/${CC_VERSION}.tar.gz \
     && cd /opt \
     && tar xzf cc.tar.gz \
     && mv /opt/cruise-control-* /opt/cruise-control \
@@ -13,7 +13,8 @@ RUN set -eux \
 
 WORKDIR /opt/cruise-control
 
-# Gradle needs a git repository with the version tag to build
+# Gradle needs a git repository with the version tag to build. Since 3.1.0 the build no longer
+# derives the jar's version from the tag, so it is passed with -Pversion.
 RUN set -eux \
     && git config --global user.email root@localhost \
     && git config --global user.name root \
@@ -21,7 +22,7 @@ RUN set -eux \
     && git add . \
     && git commit -q -m "Init local repo." \
     && git tag -a ${CC_VERSION} -m "Init local version." \
-    && ./gradlew :cruise-control-metrics-reporter:jar \
+    && ./gradlew -Pversion=${CC_VERSION} :cruise-control-metrics-reporter:jar \
     && cp cruise-control-metrics-reporter/build/libs/cruise-control-metrics-reporter-${CC_VERSION}.jar /opt/cruise-control-metrics-reporter.jar
 
 FROM alpine
